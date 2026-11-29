@@ -1,0 +1,7 @@
+node_modules
+.next
+out
+coverage
+.idea
+src-tauri/target
+src-tauri/gen

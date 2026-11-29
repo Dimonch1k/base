@@ -1,32 +1,38 @@
 {
-  "name": "base",
-  "private": true,
-  "version": "0.1.2",
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "tauri": "tauri dev",
-    "tauri:build": "tauri build"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.49.1",
-    "lucide-react": "^0.468.0",
-    "next": "^15.1.6",
-    "next-themes": "^0.4.6",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "sonner": "^2.0.8"
-  },
-  "devDependencies": {
-    "@tauri-apps/cli": "^2.12.6",
-    "@types/node": "^22",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.5.1",
-    "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.3"
-  }
+	"name": "base",
+	"private": true,
+	"version": "0.1.2",
+	"scripts": {
+		"dev": "next dev",
+		"build": "next build",
+		"start": "next start",
+		"lint": "next lint",
+		"tauri": "tauri dev",
+		"tauri:build": "tauri build",
+		"prepare": "husky",
+		"format": "prettier --write .",
+		"format:check": "prettier --check ."
+	},
+	"dependencies": {
+		"@supabase/supabase-js": "^2.49.1",
+		"lucide-react": "^0.468.0",
+		"next": "^15.1.6",
+		"next-themes": "^0.4.6",
+		"react": "^19.0.0",
+		"react-dom": "^19.0.0",
+		"sonner": "^2.0.8"
+	},
+	"devDependencies": {
+		"@ianvs/prettier-plugin-sort-imports": "^4.7.0",
+		"@tauri-apps/cli": "^2.12.6",
+		"@types/node": "^22",
+		"@types/react": "^19",
+		"@types/react-dom": "^19",
+		"autoprefixer": "^10.4.20",
+		"husky": "^9.1.7",
+		"postcss": "^8.5.1",
+		"prettier": "^3.8.1",
+		"tailwindcss": "^3.4.17",
+		"typescript": "^5.7.3"
+	}
 }
