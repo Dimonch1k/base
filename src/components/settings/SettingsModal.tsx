@@ -75,8 +75,8 @@ export default function SettingsModal({
 					<DialogTitle className='text-xl'>Налаштування</DialogTitle>
 
 					<DialogDescription>
-						Ціль = підхід × крок. Зміна цілі перераховує підхід; зміна підходу
-						або кроку перераховує ціль.
+						Ціль = підхід × 5. Крок використовується лише для автопрогресії.
+						Зміна цілі перераховує підхід, а зміна підходу перераховує ціль.
 					</DialogDescription>
 				</DialogHeader>
 

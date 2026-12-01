@@ -23,49 +23,31 @@ export function recalculateProgress(
 	field: 'daily_target' | 'set_size' | 'step_increment',
 	value: number
 ): Progress {
+	if (field === 'step_increment') {
+		return { ...progress, step_increment: value }
+	}
+
 	if (!Number.isInteger(value) || value < 1) {
 		return { ...progress, [field]: value }
 	}
 
 	if (field === 'daily_target') {
-		if (
-			!Number.isInteger(progress.step_increment) ||
-			progress.step_increment < 1
-		) {
-			return { ...progress, daily_target: value }
-		}
-
 		return {
 			...progress,
 			daily_target: value,
-			set_size: Math.max(1, Math.round(value / progress.step_increment))
+			set_size: Math.max(1, Math.round(value / 5))
 		}
 	}
 
 	if (field === 'set_size') {
-		if (
-			!Number.isInteger(progress.step_increment) ||
-			progress.step_increment < 1
-		) {
-			return { ...progress, set_size: value }
-		}
-
 		return {
 			...progress,
-			daily_target: value * progress.step_increment,
+			daily_target: value * 5,
 			set_size: value
 		}
 	}
 
-	if (!Number.isInteger(progress.set_size) || progress.set_size < 1) {
-		return { ...progress, step_increment: value }
-	}
-
-	return {
-		...progress,
-		daily_target: progress.set_size * value,
-		step_increment: value
-	}
+	return { ...progress, step_increment: value }
 }
 
 export function getOverallProgress(
