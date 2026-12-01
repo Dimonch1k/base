@@ -1,9 +1,16 @@
-import { CalendarDays, LogOut, RefreshCw, Settings } from 'lucide-react'
+import {
+	CalendarDays,
+	ListChecks,
+	LogOut,
+	RefreshCw,
+	Settings
+} from 'lucide-react'
 
 interface DashboardHeaderProps {
 	userEmail: string | null
 	syncing: boolean
 	onOpenHistory: () => void
+	onOpenRoutine: () => void
 	onOpenSettings: () => void
 	onRefresh: () => void
 	onSignOut: () => void | Promise<void>
@@ -13,6 +20,7 @@ export default function DashboardHeader({
 	userEmail,
 	syncing,
 	onOpenHistory,
+	onOpenRoutine,
 	onOpenSettings,
 	onRefresh,
 	onSignOut
@@ -54,6 +62,16 @@ export default function DashboardHeader({
 					className='rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white'
 				>
 					<Settings size={18} />
+				</button>
+
+				<button
+					type='button'
+					onClick={onOpenRoutine}
+					title='Мій план тренувань'
+					aria-label='Мій план тренувань'
+					className='rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white'
+				>
+					<ListChecks size={18} />
 				</button>
 
 				<button

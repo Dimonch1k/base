@@ -1,14 +1,15 @@
-import { dayTitles } from '@/lib/workout/constants'
 import type { State } from '@/lib/workout/types'
 
 interface ProgressOverviewProps {
 	state: State
 	overall: number
+	routineTitle: string
 }
 
 export default function ProgressOverview({
 	state,
-	overall
+	overall,
+	routineTitle
 }: ProgressOverviewProps) {
 	return (
 		<section className='mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end'>
@@ -19,9 +20,7 @@ export default function ProgressOverview({
 
 				<h2 className='text-3xl font-semibold tracking-tight'>
 					День {state.current_cycle_day}{' '}
-					<span className='text-slate-500'>
-						/ {dayTitles[state.current_cycle_day - 1]}
-					</span>
+					<span className='text-slate-500'>/ {routineTitle}</span>
 				</h2>
 			</div>
 

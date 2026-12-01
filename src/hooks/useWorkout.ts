@@ -5,7 +5,12 @@ import { toast } from 'sonner'
 
 import { supabase } from '@/lib/supabase'
 import { hasValidProgress } from '@/lib/workout/calculations'
-import { defaults, emptyState } from '@/lib/workout/constants'
+import {
+	defaults,
+	defaultWorkoutPlan,
+	emptyState,
+	normalizeWorkoutPlan
+} from '@/lib/workout/constants'
 import { today } from '@/lib/workout/date'
 import type {
 	AuthTab,
@@ -13,6 +18,7 @@ import type {
 	Log,
 	Progress,
 	State,
+	WorkoutPlan,
 	WorkoutSession
 } from '@/lib/workout/types'
 
@@ -26,6 +32,7 @@ export function useWorkout() {
 	const [loading, setLoading] = useState(true)
 	const [state, setState] = useState<State>(emptyState)
 	const [progress, setProgress] = useState<Progress[]>(defaults)
+	const [routine, setRoutine] = useState<WorkoutPlan>(defaultWorkoutPlan)
 	const [logs, setLogs] = useState<Log[]>([])
 	const [todaySession, setTodaySession] = useState<WorkoutSession | null>(null)
 
@@ -37,6 +44,7 @@ export function useWorkout() {
 	)
 
 	const [settingsOpen, setSettingsOpen] = useState(false)
+	const [routineOpen, setRoutineOpen] = useState(false)
 	const [syncing, setSyncing] = useState(false)
 
 	const sessionExpired = useCallback(async () => {
@@ -65,7 +73,8 @@ export function useWorkout() {
 			{ data: dbState, error: stateError },
 			{ data: dbProgress, error: progressError },
 			{ data: dbLogs, error: logsError },
-			{ data: dbSession, error: sessionError }
+			{ data: dbSession, error: sessionError },
+			{ data: dbRoutine, error: routineError }
 		] = await Promise.all([
 			supabase.from('user_state').select('*').eq('user_id', id).maybeSingle(),
 
@@ -83,10 +92,22 @@ export function useWorkout() {
 				.select('*')
 				.eq('user_id', id)
 				.eq('session_date', today())
+				.maybeSingle(),
+
+			supabase
+				.from('user_workout_plan')
+				.select('routine')
+				.eq('user_id', id)
 				.maybeSingle()
 		])
 
-		if (stateError || progressError || logsError || sessionError) {
+		if (
+			stateError ||
+			progressError ||
+			logsError ||
+			sessionError ||
+			routineError
+		) {
 			throw new Error(
 				'Не вдалося завантажити дані. Перевірте інтернет і спробуйте ще раз.'
 			)
@@ -130,6 +151,26 @@ export function useWorkout() {
 			setProgress(defaults)
 		} else {
 			setProgress(dbProgress as Progress[])
+		}
+
+		if (!dbRoutine) {
+			const { error } = await supabase.from('user_workout_plan').upsert(
+				{
+					user_id: id,
+					routine: defaultWorkoutPlan
+				},
+				{
+					onConflict: 'user_id'
+				}
+			)
+
+			if (error) {
+				throw new Error('Не вдалося створити план тренувань.')
+			}
+
+			setRoutine(defaultWorkoutPlan)
+		} else {
+			setRoutine(normalizeWorkoutPlan(dbRoutine.routine))
 		}
 
 		setLogs((dbLogs || []) as Log[])
@@ -318,6 +359,16 @@ export function useWorkout() {
 					event: '*',
 					schema: 'public',
 					table: 'workout_logs',
+					filter: `user_id=eq.${userId}`
+				},
+				refresh
+			)
+			.on(
+				'postgres_changes',
+				{
+					event: '*',
+					schema: 'public',
+					table: 'user_workout_plan',
 					filter: `user_id=eq.${userId}`
 				},
 				refresh
@@ -530,10 +581,10 @@ export function useWorkout() {
 		)
 	}
 
-	const saveSettings = async () => {
+	const saveSettings = async (nextProgress: Progress[], nextState: State) => {
 		if (!userId) return
 
-		if (!hasValidProgress(progress)) {
+		if (!hasValidProgress(nextProgress)) {
 			toast.error('Ціль, підхід і крок мають бути цілими числами від 1.')
 			return
 		}
@@ -541,7 +592,7 @@ export function useWorkout() {
 		const { error: progressError } = await supabase
 			.from('user_progress')
 			.upsert(
-				progress.map(item => ({
+				nextProgress.map(item => ({
 					...item,
 					user_id: userId
 				})),
@@ -553,7 +604,7 @@ export function useWorkout() {
 		const { error: stateError } = await supabase
 			.from('user_state')
 			.update({
-				auto_progression: state.auto_progression
+				auto_progression: nextState.auto_progression
 			})
 			.eq('user_id', userId)
 
@@ -562,8 +613,46 @@ export function useWorkout() {
 			return
 		}
 
+		setProgress(nextProgress)
+		setState(nextState)
 		setSettingsOpen(false)
 		toast.success('Налаштування збережено.')
+	}
+
+	const saveRoutine = async (nextRoutine: WorkoutPlan): Promise<boolean> => {
+		if (!userId || syncing) return false
+
+		setSyncing(true)
+
+		try {
+			const normalized = normalizeWorkoutPlan(nextRoutine)
+			const { error } = await supabase.from('user_workout_plan').upsert(
+				{
+					user_id: userId,
+					routine: normalized
+				},
+				{
+					onConflict: 'user_id'
+				}
+			)
+
+			if (error) {
+				throw new Error('Не вдалося зберегти план тренувань.')
+			}
+
+			setRoutine(normalized)
+			toast.success('План тренувань збережено.')
+			return true
+		} catch (error) {
+			toast.error(
+				error instanceof Error
+					? error.message
+					: 'Не вдалося зберегти план тренувань.'
+			)
+			return false
+		} finally {
+			setSyncing(false)
+		}
 	}
 
 	const signOut = async () => {
@@ -590,6 +679,7 @@ export function useWorkout() {
 		setState,
 		progress,
 		setProgress,
+		routine,
 		logs,
 		todaySession,
 
@@ -602,6 +692,9 @@ export function useWorkout() {
 
 		settingsOpen,
 		setSettingsOpen,
+		routineOpen,
+		setRoutineOpen,
+		saveRoutine,
 		syncing,
 
 		refreshData,

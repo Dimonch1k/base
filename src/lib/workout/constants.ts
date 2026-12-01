@@ -1,4 +1,11 @@
-import type { ExerciseDefinitions, Key, Progress, State } from './types'
+import type {
+	CycleDay,
+	ExerciseDefinitions,
+	Key,
+	Progress,
+	State,
+	WorkoutPlan
+} from './types'
 
 export const exercises: ExerciseDefinitions = {
 	pushups: {
@@ -48,14 +55,81 @@ export const exercises: ExerciseDefinitions = {
 	}
 }
 
-export const dayExercises: Record<number, Key[]> = {
-	1: ['pushups', 'dips'],
-	2: ['pullups', 'abs'],
-	3: ['squats', 'abs'],
+export const defaultWorkoutPlan: WorkoutPlan = {
+	1: [
+		{ exercise_key: 'pushups', enabled: true },
+		{ exercise_key: 'pullups', enabled: true }
+	],
+	2: [
+		{ exercise_key: 'pushups', enabled: true },
+		{ exercise_key: 'abs', enabled: true }
+	],
+	3: [
+		{ exercise_key: 'pushups', enabled: true },
+		{ exercise_key: 'squats', enabled: true }
+	],
 	4: []
 }
 
-export const dayTitles = ['Жим', 'Тяга і прес', 'Ноги і прес', 'Відновлення']
+export const dayTitles = [
+	'Віджимання і підтягування',
+	'Віджимання і прес',
+	'Віджимання і присідання',
+	'Відновлення'
+]
+
+export function normalizeWorkoutPlan(value: unknown): WorkoutPlan {
+	if (!value || typeof value !== 'object') {
+		throw new Error('План тренувань має неправильний формат.')
+	}
+
+	const plan = value as Partial<Record<CycleDay, unknown>>
+	const result = {} as WorkoutPlan
+	const days: CycleDay[] = [1, 2, 3, 4]
+
+	for (const day of days) {
+		const entries = plan[day]
+
+		if (!Array.isArray(entries)) {
+			throw new Error('План тренувань має неправильний формат.')
+		}
+
+		const seen = new Set<Key>()
+		result[day] = entries.map(entry => {
+			if (!entry || typeof entry !== 'object') {
+				throw new Error('План тренувань має неправильний формат.')
+			}
+
+			const exercise = entry as Record<string, unknown>
+			const key = exercise.exercise_key
+
+			if (
+				!isExerciseKey(key) ||
+				typeof exercise.enabled !== 'boolean' ||
+				seen.has(key)
+			) {
+				throw new Error('План тренувань має неправильний формат.')
+			}
+
+			seen.add(key)
+
+			return {
+				exercise_key: key,
+				enabled: exercise.enabled
+			}
+		})
+	}
+
+	if (result[4].length > 0) {
+		throw new Error('День 4 має залишатися днем відновлення.')
+	}
+
+	return result
+}
+
+function isExerciseKey(value: unknown): value is Key {
+	return typeof value === 'string' && Object.keys(exercises).includes(value)
+}
 
 export const defaults: Progress[] = Object.entries(exercises).map(
 	([exercise_key, exercise]) => ({

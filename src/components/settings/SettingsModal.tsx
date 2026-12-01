@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+
 import { Button } from '@/components/ui/button'
 import {
 	Dialog,
@@ -13,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
+import { recalculateProgress } from '@/lib/workout/calculations'
 import { exercises } from '@/lib/workout/constants'
 import type { Progress, State } from '@/lib/workout/types'
 
@@ -21,9 +24,7 @@ import DownloadApp from './DownloadApp'
 interface SettingsModalProps {
 	progress: Progress[]
 	state: State
-	setProgress: (progress: Progress[]) => void
-	setState: (state: State) => void
-	save: () => void | Promise<void>
+	save: (progress: Progress[], state: State) => void | Promise<void>
 	close: () => void
 }
 
@@ -44,19 +45,20 @@ const fieldLabels: Record<EditableProgressField, string> = {
 export default function SettingsModal({
 	progress,
 	state,
-	setProgress,
-	setState,
 	save,
 	close
 }: SettingsModalProps) {
+	const [draftProgress, setDraftProgress] = useState(progress)
+	const [draftState, setDraftState] = useState(state)
+
 	const updateProgress = (
 		index: number,
 		field: EditableProgressField,
 		value: number
 	) => {
-		setProgress(
-			progress.map((item, itemIndex) =>
-				itemIndex === index ? { ...item, [field]: value } : item
+		setDraftProgress(current =>
+			current.map((item, itemIndex) =>
+				itemIndex === index ? recalculateProgress(item, field, value) : item
 			)
 		)
 	}
@@ -72,7 +74,10 @@ export default function SettingsModal({
 				<DialogHeader>
 					<DialogTitle className='text-xl'>Налаштування</DialogTitle>
 
-					<DialogDescription>Налаштуйте цілі під свій темп.</DialogDescription>
+					<DialogDescription>
+						Ціль = підхід × крок. Зміна цілі перераховує підхід; зміна підходу
+						або кроку перераховує ціль.
+					</DialogDescription>
 				</DialogHeader>
 
 				<Tabs
@@ -117,7 +122,7 @@ export default function SettingsModal({
 								</thead>
 
 								<tbody>
-									{progress.map((item, index) => (
+									{draftProgress.map((item, index) => (
 										<tr
 											key={item.exercise_key}
 											className='border-t border-white/5'
@@ -161,10 +166,10 @@ export default function SettingsModal({
 
 							<Switch
 								aria-label='Автопрогресія'
-								checked={state.auto_progression}
+								checked={draftState.auto_progression}
 								onCheckedChange={checked =>
-									setState({
-										...state,
+									setDraftState({
+										...draftState,
 										auto_progression: checked
 									})
 								}
@@ -189,7 +194,7 @@ export default function SettingsModal({
 					</Button>
 
 					<Button
-						onClick={() => void save()}
+						onClick={() => void save(draftProgress, draftState)}
 						className='bg-emerald-400 text-[#07110f] hover:bg-emerald-300'
 					>
 						Зберегти

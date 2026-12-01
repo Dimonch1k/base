@@ -1,4 +1,12 @@
 export type Key = 'pushups' | 'dips' | 'pullups' | 'squats' | 'abs'
+export type CycleDay = 1 | 2 | 3 | 4
+
+export interface PlannedExercise {
+	exercise_key: Key
+	enabled: boolean
+}
+
+export type WorkoutPlan = Record<CycleDay, PlannedExercise[]>
 
 export interface Progress {
 	exercise_key: Key
@@ -17,7 +25,7 @@ export interface Log {
 }
 
 export interface State {
-	current_cycle_day: number
+	current_cycle_day: CycleDay
 	streak_days: number
 	last_completed_date: string | null
 	auto_progression: boolean

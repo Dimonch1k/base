@@ -3,6 +3,7 @@
 import { CheckCircle2, ChevronRight } from 'lucide-react'
 
 import HistoryModal from '@/components/history/HistoryModal'
+import RoutineModal from '@/components/settings/RoutineModal'
 import SettingsModal from '@/components/settings/SettingsModal'
 
 import {
@@ -12,12 +13,13 @@ import {
 	getOverallProgress,
 	isWorkoutFinished
 } from '@/lib/workout/calculations'
-import { dayExercises, exercises } from '@/lib/workout/constants'
+import { dayTitles, exercises } from '@/lib/workout/constants'
 import type {
 	Key,
 	Log,
 	Progress,
 	State,
+	WorkoutPlan,
 	WorkoutSession
 } from '@/lib/workout/types'
 
@@ -30,9 +32,9 @@ import RestCard from './RestCard'
 interface DashboardProps {
 	userEmail: string | null
 	state: State
-	setState: (state: State) => void
 	progress: Progress[]
-	setProgress: (progress: Progress[]) => void
+	routine: WorkoutPlan
+	saveRoutine: (plan: WorkoutPlan) => Promise<boolean>
 	logs: Log[]
 	todaySession: WorkoutSession | null
 	history: WorkoutSession[]
@@ -43,21 +45,23 @@ interface DashboardProps {
 	setSelectedHistoryDate: (date: string | null) => void
 	settingsOpen: boolean
 	setSettingsOpen: (open: boolean) => void
+	routineOpen: boolean
+	setRoutineOpen: (open: boolean) => void
 	syncing: boolean
 	onRefresh: () => void
 	onSignOut: () => void | Promise<void>
 	onAddSet: (key: Key, amount: number) => void | Promise<void>
 	onDeleteLog: (log: Log) => void | Promise<void>
 	onFinishDay: () => void | Promise<void>
-	onSaveSettings: () => void | Promise<void>
+	onSaveSettings: (progress: Progress[], state: State) => void | Promise<void>
 }
 
 export default function Dashboard({
 	userEmail,
 	state,
-	setState,
 	progress,
-	setProgress,
+	routine,
+	saveRoutine,
 	logs,
 	todaySession,
 	history,
@@ -68,6 +72,8 @@ export default function Dashboard({
 	setSelectedHistoryDate,
 	settingsOpen,
 	setSettingsOpen,
+	routineOpen,
+	setRoutineOpen,
 	syncing,
 	onRefresh,
 	onSignOut,
@@ -76,7 +82,13 @@ export default function Dashboard({
 	onFinishDay,
 	onSaveSettings
 }: DashboardProps) {
-	const active = dayExercises[state.current_cycle_day] || []
+	const active = routine[state.current_cycle_day]
+		.filter(item => item.enabled)
+		.map(item => item.exercise_key)
+	const routineTitle =
+		state.current_cycle_day === 4
+			? dayTitles[3]
+			: active.map(key => exercises[key].name).join(' · ') || 'Без вправ'
 
 	const overall = getOverallProgress(
 		active,
@@ -93,6 +105,7 @@ export default function Dashboard({
 				userEmail={userEmail}
 				syncing={syncing}
 				onOpenHistory={() => setHistoryOpen(true)}
+				onOpenRoutine={() => setRoutineOpen(true)}
 				onOpenSettings={() => setSettingsOpen(true)}
 				onRefresh={onRefresh}
 				onSignOut={onSignOut}
@@ -101,6 +114,7 @@ export default function Dashboard({
 			<ProgressOverview
 				state={state}
 				overall={overall}
+				routineTitle={routineTitle}
 			/>
 
 			<DayNavigation state={state} />
@@ -126,6 +140,22 @@ export default function Dashboard({
 					onFinish={onFinishDay}
 					disabled={syncing}
 				/>
+			) : active.length === 0 ? (
+				<section className='glass rounded-3xl px-6 py-10 text-center'>
+					<p className='font-medium text-slate-200'>
+						На сьогодні вправ не заплановано
+					</p>
+					<p className='mt-2 text-sm text-slate-500'>
+						Увімкніть або додайте вправи у своєму плані.
+					</p>
+					<button
+						type='button'
+						onClick={() => setRoutineOpen(true)}
+						className='mt-4 rounded-xl bg-white/10 px-4 py-2 text-sm text-slate-200 hover:bg-white/15'
+					>
+						Відкрити план
+					</button>
+				</section>
 			) : (
 				<div className='grid gap-4 md:grid-cols-2'>
 					{active.map(key => (
@@ -161,10 +191,17 @@ export default function Dashboard({
 				<SettingsModal
 					progress={progress}
 					state={state}
-					setProgress={setProgress}
-					setState={setState}
 					save={onSaveSettings}
 					close={() => setSettingsOpen(false)}
+				/>
+			)}
+
+			{routineOpen && (
+				<RoutineModal
+					plan={routine}
+					saving={syncing}
+					save={saveRoutine}
+					close={() => setRoutineOpen(false)}
 				/>
 			)}
 

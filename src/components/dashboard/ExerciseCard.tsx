@@ -3,6 +3,9 @@
 import { useState, type SubmitEvent } from 'react'
 import { Plus, X } from 'lucide-react'
 
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+
 import { getExerciseTier } from '@/lib/workout/calculations'
 import type {
 	ExerciseDefinition,
@@ -90,36 +93,42 @@ export default function ExerciseCard({
 			</div>
 
 			<div className='flex gap-2'>
-				<button
+				<Button
+					type='button'
+					variant='ghost'
 					onClick={() => void add(key, data.set_size)}
-					className='flex flex-1 items-center justify-center gap-2 rounded-xl bg-white/10 py-3 text-sm font-medium hover:bg-emerald-400 hover:text-[#07110f]'
+					className='group h-auto min-h-11 flex-1 items-center justify-center rounded-xl bg-white/10 px-3 py-3 text-sm font-medium text-slate-100 transition-colors hover:bg-emerald-400/15 hover:text-emerald-100 active:bg-emerald-400/20'
 				>
 					<Plus size={16} />1 підхід
-					<span className='tabular opacity-70'>(+{data.set_size})</span>
-				</button>
+					<span className='tabular text-slate-400 transition-colors group-hover:text-emerald-100'>
+						(+{data.set_size})
+					</span>
+				</Button>
 
 				<form
 					onSubmit={handleCustomSubmit}
-					className='flex w-28'
+					className='flex h-auto min-h-11 w-28 overflow-hidden rounded-xl border border-white/10 bg-black/20 transition-colors focus-within:border-emerald-400/60 focus-within:ring-2 focus-within:ring-emerald-400/15'
 				>
-					<input
+					<Input
 						value={custom}
 						onChange={event => setCustom(event.target.value)}
 						min='1'
 						step='1'
 						type='number'
 						aria-label='Інша кількість повторів'
-						placeholder='Інша к-сть'
-						className='w-full rounded-l-xl border border-white/10 bg-black/20 px-2 text-center text-xs outline-none focus:border-emerald-400'
+						placeholder='К-сть'
+						className='h-full w-0 min-w-0 flex-1 rounded-none border-0 bg-transparent px-2 text-center text-xs text-slate-100 shadow-none focus-visible:border-0 focus-visible:ring-0'
 					/>
 
-					<button
+					<Button
 						type='submit'
+						variant='ghost'
+						size='icon'
 						aria-label='Додати повторення'
-						className='rounded-r-xl bg-white/10 px-2 hover:bg-white/20'
+						className='h-full w-9 shrink-0 rounded-none border-0 border-l border-white/10 bg-transparent px-2 text-slate-300 transition-colors hover:bg-emerald-400/15 hover:text-emerald-100 focus-visible:z-10 focus-visible:ring-0'
 					>
 						<Plus size={15} />
-					</button>
+					</Button>
 				</form>
 			</div>
 
@@ -136,13 +145,16 @@ export default function ExerciseCard({
 								className='flex items-center gap-1 rounded-lg bg-black/20 py-1 pl-2 pr-1 text-xs tabular text-slate-300'
 							>
 								+{log.reps}
-								<button
+								<Button
+									type='button'
+									variant='ghost'
+									size='icon-xs'
 									onClick={() => void remove(log)}
 									aria-label={`Видалити запис ${log.reps}`}
-									className='rounded p-0.5 text-slate-600 hover:bg-rose-400/20 hover:text-rose-300'
+									className='text-slate-600 hover:bg-rose-400/20 hover:text-rose-300'
 								>
 									<X size={12} />
-								</button>
+								</Button>
 							</span>
 						))}
 					</div>

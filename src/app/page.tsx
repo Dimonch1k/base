@@ -31,9 +31,9 @@ export default function Home() {
 		<Dashboard
 			userEmail={workout.userEmail}
 			state={workout.state}
-			setState={workout.setState}
 			progress={workout.progress}
-			setProgress={workout.setProgress}
+			routine={workout.routine}
+			saveRoutine={workout.saveRoutine}
 			logs={workout.logs}
 			todaySession={workout.todaySession}
 			history={workout.history}
@@ -44,6 +44,8 @@ export default function Home() {
 			setSelectedHistoryDate={workout.setSelectedHistoryDate}
 			settingsOpen={workout.settingsOpen}
 			setSettingsOpen={workout.setSettingsOpen}
+			routineOpen={workout.routineOpen}
+			setRoutineOpen={workout.setRoutineOpen}
 			syncing={workout.syncing}
 			onRefresh={workout.refreshData}
 			onSignOut={workout.signOut}
