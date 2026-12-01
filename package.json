@@ -9,7 +9,7 @@
 		"lint": "next lint",
 		"tauri": "tauri dev",
 		"tauri:build": "tauri build",
-		"prepare": "husky",
+		"prepare": "node .husky/install.mjs",
 		"format": "prettier --write .",
 		"format:check": "prettier --check ."
 	},
