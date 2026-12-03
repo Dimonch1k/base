@@ -58,19 +58,17 @@ export function getOverallProgress(
 ): number {
 	if (currentCycleDay === 4) return 0
 
-	const totalTarget = activeExercises.reduce(
-		(total, key) => total + getExerciseProgress(progress, key).daily_target,
-		0
-	)
+	const currentDayLogs = logs.filter(log => log.cycle_day === currentCycleDay)
+	if (activeExercises.length === 0) return 0
 
-	const totalReps = activeExercises.reduce(
-		(total, key) => total + getExerciseReps(logs, key),
-		0
-	)
+	const combinedProgress = activeExercises.reduce((total, key) => {
+		const target = getExerciseProgress(progress, key).daily_target
+		const reps = getExerciseReps(currentDayLogs, key)
 
-	if (totalTarget === 0) return 0
+		return total + (target > 0 ? Math.min(reps / target, 1) : 0)
+	}, 0)
 
-	return Math.min(100, Math.round((totalReps / totalTarget) * 100))
+	return Math.round((combinedProgress / activeExercises.length) * 100)
 }
 
 export function getExerciseTier(
