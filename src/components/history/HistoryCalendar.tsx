@@ -95,9 +95,11 @@ export default function HistoryCalendar({
 							? 'bg-emerald-400 text-[#07110f]'
 							: session?.status === 'recovery'
 								? 'bg-cyan-400 text-[#07110f]'
-								: session
-									? 'bg-amber-400/25 text-amber-200'
-									: 'bg-white/[.035] text-slate-500'
+								: session?.status === 'skipped'
+									? 'bg-white/10 text-slate-400'
+									: session
+										? 'bg-amber-400/25 text-amber-200'
+										: 'bg-white/[.035] text-slate-500'
 
 					return (
 						<button

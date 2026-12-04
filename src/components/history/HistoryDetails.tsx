@@ -28,7 +28,9 @@ export default function HistoryDetails({
 												? 'виконано'
 												: selectedSession.status === 'recovery'
 													? 'відновлення'
-													: 'частково виконано'
+													: selectedSession.status === 'skipped'
+														? 'пропущено'
+														: 'частково виконано'
 										}`
 									: 'Немає збережених даних'}
 							</p>

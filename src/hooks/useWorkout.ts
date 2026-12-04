@@ -69,6 +69,14 @@ export function useWorkout() {
 	}, [])
 
 	const loadData = useCallback(async (id: string) => {
+		const { error: rolloverError } = await supabase.rpc(
+			'process_my_workout_day_rollovers'
+		)
+
+		if (rolloverError) {
+			throw new Error('Не вдалося оновити календар тренувань.')
+		}
+
 		const [
 			{ data: dbState, error: stateError },
 			{ data: dbProgress, error: progressError },
@@ -321,6 +329,22 @@ export function useWorkout() {
 			})
 		}
 
+		const refreshSessions = () => {
+			refresh()
+
+			if (!historyOpen) return
+
+			void loadHistory(userId, selectedHistoryDate || undefined).catch(
+				error => {
+					toast.error(
+						error instanceof Error
+							? error.message
+							: 'Не вдалося завантажити історію тренувань.'
+					)
+				}
+			)
+		}
+
 		const channel = supabase
 			.channel(`pidkhid-sync-${userId}`)
 			.on(
@@ -341,7 +365,7 @@ export function useWorkout() {
 					table: 'workout_sessions',
 					filter: `user_id=eq.${userId}`
 				},
-				refresh
+				refreshSessions
 			)
 			.on(
 				'postgres_changes',
@@ -386,7 +410,7 @@ export function useWorkout() {
 			window.removeEventListener('online', refresh)
 			void supabase.removeChannel(channel)
 		}
-	}, [loadData, userId])
+	}, [historyOpen, loadData, loadHistory, selectedHistoryDate, userId])
 
 	// Load history when the modal is opened or the selected date changes.
 	useEffect(() => {
@@ -461,9 +485,58 @@ export function useWorkout() {
 	const addSet = async (key: Key, amount: number) => {
 		if (!userId || amount < 1) return
 
+		const { error: rolloverError } = await supabase.rpc(
+			'process_my_workout_day_rollovers'
+		)
+
+		if (rolloverError) {
+			toast.error('Не вдалося оновити день тренування.')
+			return
+		}
+
+		const [
+			{ data: currentState, error: currentStateError },
+			{ data: currentSession, error: currentSessionError }
+		] = await Promise.all([
+			supabase
+				.from('user_state')
+				.select('current_cycle_day')
+				.eq('user_id', userId)
+				.single(),
+			supabase
+				.from('workout_sessions')
+				.select('status')
+				.eq('user_id', userId)
+				.eq('session_date', today())
+				.maybeSingle()
+		])
+
+		if (currentStateError || currentSessionError || !currentState) {
+			toast.error('Не вдалося оновити день тренування.')
+			return
+		}
+
+		if (currentState.current_cycle_day !== state.current_cycle_day) {
+			try {
+				await loadData(userId)
+			} catch (error) {
+				toast.error(
+					error instanceof Error
+						? error.message
+						: 'Не вдалося оновити дані тренування.'
+				)
+				return
+			}
+
+			toast.info(
+				'Наступив новий тренувальний день. Перевірте план і повторіть дію.'
+			)
+			return
+		}
+
 		if (
-			todaySession?.status === 'completed' ||
-			todaySession?.status === 'recovery'
+			currentSession?.status === 'completed' ||
+			currentSession?.status === 'recovery'
 		) {
 			toast.info('Сьогоднішнє тренування вже завершено.')
 			return
@@ -473,7 +546,7 @@ export function useWorkout() {
 			id: `local-${Date.now()}`,
 			exercise_key: key,
 			reps: amount,
-			cycle_day: state.current_cycle_day,
+			cycle_day: currentState.current_cycle_day,
 			logged_date: today()
 		}
 
@@ -485,7 +558,7 @@ export function useWorkout() {
 				user_id: userId,
 				exercise_key: key,
 				reps: amount,
-				cycle_day: state.current_cycle_day,
+				cycle_day: currentState.current_cycle_day,
 				logged_date: today()
 			})
 			.select()
@@ -521,15 +594,69 @@ export function useWorkout() {
 	const finishDay = async () => {
 		if (!userId || syncing) return
 
-		if (
-			todaySession?.status === 'completed' ||
-			todaySession?.status === 'recovery'
-		) {
-			toast.info('Цей день уже завершено.')
+		setSyncing(true)
+
+		const { error: rolloverError } = await supabase.rpc(
+			'process_my_workout_day_rollovers'
+		)
+
+		if (rolloverError) {
+			setSyncing(false)
+			toast.error('Не вдалося оновити календар тренувань.')
 			return
 		}
 
-		setSyncing(true)
+		const [
+			{ data: currentState, error: stateError },
+			{ data: currentSession, error: sessionError }
+		] = await Promise.all([
+			supabase
+				.from('user_state')
+				.select('current_cycle_day')
+				.eq('user_id', userId)
+				.single(),
+			supabase
+				.from('workout_sessions')
+				.select('status')
+				.eq('user_id', userId)
+				.eq('session_date', today())
+				.maybeSingle()
+		])
+
+		if (stateError || sessionError || !currentState) {
+			setSyncing(false)
+			toast.error('Не вдалося перевірити сьогоднішній план тренувань.')
+			return
+		}
+
+		if (currentState.current_cycle_day !== state.current_cycle_day) {
+			setSyncing(false)
+
+			try {
+				await loadData(userId)
+			} catch (loadError) {
+				toast.error(
+					loadError instanceof Error
+						? loadError.message
+						: 'Не вдалося оновити дані тренування.'
+				)
+				return
+			}
+
+			toast.info(
+				'Наступив новий тренувальний день. Перевірте його перед завершенням.'
+			)
+			return
+		}
+
+		if (
+			currentSession?.status === 'completed' ||
+			currentSession?.status === 'recovery'
+		) {
+			setSyncing(false)
+			toast.info('Цей день уже завершено.')
+			return
+		}
 
 		const { data, error } = await supabase.rpc('complete_workout_day', {
 			p_session_date: today()

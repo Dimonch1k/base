@@ -26,7 +26,8 @@ interface HistoryModalProps {
 const dateStatusColors = {
 	виконано: 'bg-emerald-400',
 	частково: 'bg-amber-400',
-	відновлення: 'bg-cyan-400'
+	відновлення: 'bg-cyan-400',
+	пропущено: 'bg-slate-500'
 }
 
 export default function HistoryModal({
@@ -56,7 +57,7 @@ export default function HistoryModal({
 					<DialogTitle className='text-xl'>Історія тренувань</DialogTitle>
 
 					<DialogDescription>
-						Оберіть дату, щоб переглянути виконані підходи.
+						Оберіть дату, щоб переглянути статус дня та виконані підходи.
 					</DialogDescription>
 				</DialogHeader>
 
