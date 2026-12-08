@@ -2,9 +2,11 @@
 
 import { CheckCircle2, ChevronRight } from 'lucide-react'
 
+import { AppSidebar } from '@/components/app-sidebar'
 import HistoryModal from '@/components/history/HistoryModal'
 import RoutineModal from '@/components/settings/RoutineModal'
 import SettingsModal from '@/components/settings/SettingsModal'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 
 import {
 	getExerciseLogs,
@@ -100,120 +102,126 @@ export default function Dashboard({
 	const finished = isWorkoutFinished(todaySession?.status)
 
 	return (
-		<main className='mx-auto min-h-screen max-w-6xl px-5 py-6 md:px-10'>
-			<DashboardHeader
+		<SidebarProvider defaultOpen>
+			<AppSidebar
 				userEmail={userEmail}
-				syncing={syncing}
 				onOpenHistory={() => setHistoryOpen(true)}
 				onOpenRoutine={() => setRoutineOpen(true)}
 				onOpenSettings={() => setSettingsOpen(true)}
-				onRefresh={onRefresh}
 				onSignOut={onSignOut}
 			/>
-
-			<ProgressOverview
-				state={state}
-				overall={overall}
-				routineTitle={routineTitle}
-			/>
-
-			<DayNavigation state={state} />
-
-			{finished ? (
-				<section className='glass mx-auto max-w-xl rounded-3xl p-10 text-center fade-in'>
-					<CheckCircle2
-						size={30}
-						className='mx-auto mb-4 text-emerald-400'
+			<SidebarInset>
+				<div className='mx-auto min-h-svh max-w-6xl px-5 py-6 md:px-10'>
+					<DashboardHeader
+						syncing={syncing}
+						onRefresh={onRefresh}
 					/>
 
-					<h3 className='text-2xl font-semibold'>
-						Сьогоднішній день завершено
-					</h3>
+					<ProgressOverview
+						state={state}
+						overall={overall}
+						routineTitle={routineTitle}
+					/>
 
-					<p className='mt-3 text-sm leading-6 text-slate-500'>
-						Наступний день циклу вже заплановано. Поверніться завтра, щоб
-						продовжити серію.
-					</p>
-				</section>
-			) : state.current_cycle_day === 4 ? (
-				<RestCard
-					onFinish={onFinishDay}
-					disabled={syncing}
-				/>
-			) : active.length === 0 ? (
-				<section className='glass rounded-3xl px-6 py-10 text-center'>
-					<p className='font-medium text-slate-200'>
-						На сьогодні вправ не заплановано
-					</p>
-					<p className='mt-2 text-sm text-slate-500'>
-						Увімкніть або додайте вправи у своєму плані.
-					</p>
-					<button
-						type='button'
-						onClick={() => setRoutineOpen(true)}
-						className='mt-4 rounded-xl bg-white/10 px-4 py-2 text-sm text-slate-200 hover:bg-white/15'
-					>
-						Відкрити план
-					</button>
-				</section>
-			) : (
-				<div className='grid gap-4 md:grid-cols-2'>
-					{active.map(key => (
-						<ExerciseCard
-							key={key}
-							item={exercises[key]}
-							data={getExerciseProgress(progress, key)}
-							reps={getExerciseReps(logs, key)}
-							logs={getExerciseLogs(logs, key)}
-							add={onAddSet}
-							remove={onDeleteLog}
+					<DayNavigation state={state} />
+
+					{finished ? (
+						<section className='glass mx-auto max-w-xl rounded-3xl p-10 text-center fade-in'>
+							<CheckCircle2
+								size={30}
+								className='mx-auto mb-4 text-emerald-400'
+							/>
+
+							<h3 className='text-2xl font-semibold'>
+								Сьогоднішній день завершено
+							</h3>
+
+							<p className='mt-3 text-sm leading-6 text-slate-500'>
+								Наступний день циклу вже заплановано. Поверніться завтра, щоб
+								продовжити серію.
+							</p>
+						</section>
+					) : state.current_cycle_day === 4 ? (
+						<RestCard
+							onFinish={onFinishDay}
+							disabled={syncing}
 						/>
-					))}
+					) : active.length === 0 ? (
+						<section className='glass rounded-3xl px-6 py-10 text-center'>
+							<p className='font-medium text-slate-200'>
+								На сьогодні вправ не заплановано
+							</p>
+							<p className='mt-2 text-sm text-slate-500'>
+								Увімкніть або додайте вправи у своєму плані.
+							</p>
+							<button
+								type='button'
+								onClick={() => setRoutineOpen(true)}
+								className='mt-4 rounded-xl bg-white/10 px-4 py-2 text-sm text-slate-200 hover:bg-white/15'
+							>
+								Відкрити план
+							</button>
+						</section>
+					) : (
+						<div className='grid gap-4 lg:grid-cols-2'>
+							{active.map(key => (
+								<ExerciseCard
+									key={key}
+									item={exercises[key]}
+									data={getExerciseProgress(progress, key)}
+									reps={getExerciseReps(logs, key)}
+									logs={getExerciseLogs(logs, key)}
+									add={onAddSet}
+									remove={onDeleteLog}
+								/>
+							))}
+						</div>
+					)}
+
+					<div className='mt-8 flex justify-end'>
+						<button
+							type='button'
+							onClick={() => void onFinishDay()}
+							disabled={syncing || Boolean(todaySession?.completed_at)}
+							className='flex items-center gap-2 rounded-xl bg-emerald-400 px-5 py-3 text-sm font-semibold text-[#07110f] hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50'
+						>
+							{state.current_cycle_day === 4
+								? 'Завершити день відновлення'
+								: 'Завершити день'}
+
+							<ChevronRight size={17} />
+						</button>
+					</div>
+
+					{settingsOpen && (
+						<SettingsModal
+							progress={progress}
+							state={state}
+							save={onSaveSettings}
+							close={() => setSettingsOpen(false)}
+						/>
+					)}
+
+					{routineOpen && (
+						<RoutineModal
+							plan={routine}
+							saving={syncing}
+							save={saveRoutine}
+							close={() => setRoutineOpen(false)}
+						/>
+					)}
+
+					{historyOpen && (
+						<HistoryModal
+							sessions={history}
+							logs={historyLogs}
+							selectedDate={selectedHistoryDate}
+							selectDate={setSelectedHistoryDate}
+							close={() => setHistoryOpen(false)}
+						/>
+					)}
 				</div>
-			)}
-
-			<div className='mt-8 flex justify-end'>
-				<button
-					type='button'
-					onClick={() => void onFinishDay()}
-					disabled={syncing || Boolean(todaySession?.completed_at)}
-					className='flex items-center gap-2 rounded-xl bg-emerald-400 px-5 py-3 text-sm font-semibold text-[#07110f] hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50'
-				>
-					{state.current_cycle_day === 4
-						? 'Завершити день відновлення'
-						: 'Завершити день'}
-
-					<ChevronRight size={17} />
-				</button>
-			</div>
-
-			{settingsOpen && (
-				<SettingsModal
-					progress={progress}
-					state={state}
-					save={onSaveSettings}
-					close={() => setSettingsOpen(false)}
-				/>
-			)}
-
-			{routineOpen && (
-				<RoutineModal
-					plan={routine}
-					saving={syncing}
-					save={saveRoutine}
-					close={() => setRoutineOpen(false)}
-				/>
-			)}
-
-			{historyOpen && (
-				<HistoryModal
-					sessions={history}
-					logs={historyLogs}
-					selectedDate={selectedHistoryDate}
-					selectDate={setSelectedHistoryDate}
-					close={() => setHistoryOpen(false)}
-				/>
-			)}
-		</main>
+			</SidebarInset>
+		</SidebarProvider>
 	)
 }
